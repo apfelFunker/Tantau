@@ -7,7 +7,7 @@ Tantau is a variable sans serif for interfaces, with a weight you can set to any
 
 It comes in nine named weights and four widths, with optical sizes, an italic, a rounded and a monospaced cut. Every outline is drawn from scratch in Python.
 
-<img src="./docs/assets/hero.jpg" width="830" alt="The letter a in Tantau, stretching from Black in the dark to a bright Ultralight in front, with fine construction lines along its edges">
+<img src="./docs/assets/hero.jpg" width="830" alt="The letter a in Tantau, stretching from Black in the dark to a bright Ultralight in front, with the circles and guides its curves and stems follow">
 
 ## Get started
 
