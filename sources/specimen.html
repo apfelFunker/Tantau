@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Tantau Schriftprobe</title>
+<meta name="claude:search" content="Interaktive Schriftprobe der variablen Schrift Tantau. Man tippt eigenen Text, regelt Dicke, Breite und optische Größe stufenlos und wechselt zwischen Tantau, Italic, Rounded und Mono. Schwarz-weiße Seite mit sehr großer Schrift, ähnlich einer Type-Specimen-Seite.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:Tantau;src:url(fonts/webfonts/Tantau.woff2) format("woff2");font-weight:100 900;font-stretch:62.5% 125%;font-style:normal}
+@font-face{font-family:Tantau;src:url(fonts/webfonts/Tantau-Italic.woff2) format("woff2");font-weight:100 900;font-stretch:62.5% 125%;font-style:italic}
+@font-face{font-family:"Tantau Rounded";src:url(fonts/webfonts/Tantau-Rounded.woff2) format("woff2");font-weight:100 900;font-stretch:62.5% 125%}
+@font-face{font-family:"Tantau Mono";src:url(fonts/webfonts/Tantau-Mono.woff2) format("woff2");font-weight:100 900}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#000);--ink:light-dark(#0a0a0a,#f5f5f5);--dim:light-dark(#5c5c5c,#a3a3a3);--line:light-dark(#dedede,#2c2c2c);--soft:light-dark(#f3f3f3,#141414);--hit:light-dark(#0062e0,#5aa9ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Tantau,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+section,header{padding:clamp(32px,5vw,72px) max(5vw,16px)}
+section{border-top:1px solid var(--line)}
+section>*,header>*{max-width:1240px;margin-inline:auto}
+h1{font-size:clamp(76px,26vw,370px);line-height:.95;letter-spacing:-.035em;margin:0 auto;display:flex;justify-content:center;white-space:nowrap;cursor:ew-resize;touch-action:pan-y;user-select:none}
+header{padding-block:clamp(20px,4vw,48px)}
+header p{font-size:clamp(18px,2.2vw,24px);line-height:1.35;margin-block:clamp(16px,3vw,32px) 0;text-wrap:balance;text-align:center}
+h2{font-size:clamp(28px,4vw,44px);line-height:1.08;letter-spacing:-.022em;font-weight:600;margin-block:0 .5em}
+p{max-width:68ch}section>p{margin-block:0 28px;margin-inline:auto}section>p{max-width:1240px}
+small{color:var(--dim);font-size:14px}
+#probe{display:block;width:100%;min-height:1.25em;outline:0;line-height:1.08;letter-spacing:-.018em;overflow-wrap:anywhere;margin-bottom:28px;border-radius:8px}
+#probe:focus-visible{box-shadow:0 0 0 2px var(--hit)}
+.seg{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:24px}
+button{font:500 16px Tantau,sans-serif;min-height:44px;padding:0 18px;border-radius:22px;border:1px solid var(--line);background:none;color:inherit;cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+:focus-visible{outline:2px solid var(--hit);outline-offset:2px}
+.regler{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:8px 32px}
+label{display:grid;grid-template-columns:1fr auto;font-weight:500}output{font-feature-settings:"tnum";color:var(--dim)}
+input{grid-column:1/-1;width:100%;height:44px;margin:0;accent-color:var(--ink)}
+label:has(:disabled){opacity:.35}
+.stufen div{display:flex;align-items:baseline;justify-content:space-between;gap:16px;border-top:1px solid var(--line);padding:10px 0}
+.stufen b{font-size:clamp(30px,6.4vw,84px);line-height:1.1;letter-spacing:-.025em;font-weight:inherit;white-space:nowrap}
+.stufen small{font-weight:400;font-feature-settings:"tnum";flex:none}
+.breiten div{border-top:1px solid var(--line);padding:14px 0}
+.breiten b{display:block;font-size:clamp(32px,7.4vw,96px);line-height:1.08;letter-spacing:-.02em;font-weight:750;white-space:nowrap;overflow:hidden}
+.zwei{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:32px 48px}
+.zwei p{margin:0 0 8px}
+.gross{font-size:clamp(40px,6vw,76px);line-height:1.05;letter-spacing:-.022em}
+.klein{font-size:16px;line-height:1.5}
+pre{margin:0;background:var(--soft);border-radius:14px;padding:20px;overflow-x:auto;font:400 15px/1.6 "Tantau Mono",ui-monospace,monospace}
+.merk{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:28px 32px}
+.merk b{display:block;font-size:44px;line-height:1.2;font-weight:500;white-space:nowrap}
+.zeichen{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:2px}
+.zeichen span{display:grid;place-items:center;aspect-ratio:1;font-size:28px;background:var(--soft)}
+.zeichen span:hover{background:var(--ink);color:var(--bg)}
+</style>
+</head>
+<body>
+<header>
+<h1 id="wort" aria-label="Tantau"></h1>
+<p>Eine Schrift, deren Dicke sich stufenlos regeln lässt. Fahr mit Maus oder Finger über das Wort.</p>
+</header>
+
+<section>
+<div class="seg" id="familie" role="group" aria-label="Variante"></div>
+<div id="probe" contenteditable="plaintext-only" spellcheck="false" role="textbox" aria-label="Eigener Text">Tippe hier deinen Text</div>
+<div class="regler">
+<label for="r-w">Dicke<output id="o-w"></output><input id="r-w" type="range" min="100" max="900" value="560"></label>
+<label for="r-b">Breite<output id="o-b"></output><input id="r-b" type="range" min="62.5" max="125" step=".5" value="100"></label>
+<label for="r-o">Optische Größe<output id="o-o"></output><input id="r-o" type="range" min="17" max="28" step=".5" value="28"></label>
+<label for="r-g">Schriftgröße<output id="o-g"></output><input id="r-g" type="range" min="14" max="180" value="84"></label>
+</div>
+</section>
+
+<section class="stufen"><h2>Neun Stufen und alles dazwischen</h2></section>
+
+<section class="breiten"><h2>Von schmal bis breit</h2></section>
+
+<section>
+<h2>Display für Großes, Text für Kleines</h2>
+<div class="zwei">
+<div><p class="gross" style="font-weight:650;font-variation-settings:'opsz' 28">Schöne Grüße aus Köln</p><small>Display: enger gesetzt, feinere Übergänge</small></div>
+<div><p class="klein" style="font-variation-settings:'opsz' 17">In kleinen Größen werden die Buchstaben etwas höher und kräftiger, die Abstände weiter und die Öffnungen von a, c und e größer. So bleibt Fließtext ruhig, auch auf dem Telefon. Die Schrift schaltet dafür nicht um, sie gleitet zwischen beiden Formen.</p><small>Text: offener und mit mehr Luft</small></div>
+</div>
+</section>
+
+<section>
+<h2>Italic, Rounded und Mono</h2>
+<div class="zwei">
+<div><p class="gross" style="font-style:italic;font-weight:500">Unterwegs um 9:41</p><small>Tantau Italic</small></div>
+<div><p class="gross" style="font-family:'Tantau Rounded';font-weight:700">Guten Morgen</p><small>Tantau Rounded</small></div>
+</div>
+<pre style="margin-top:32px;max-width:1240px">func stärke(_ wert: Double) -&gt; Font {
+    let w = min(max(wert, 100), 900)   // 0O 1lI
+    return .custom("Tantau", size: 17).weight(w)
+}</pre>
+</section>
+
+<section>
+<h2>Eingebaute Alternativen</h2>
+<div class="merk" id="merk"></div>
+</section>
+
+<section>
+<h2>Zeichen</h2>
+<div class="zeichen" id="zeichen"></div>
+</section>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const N=[['Ultralight',100],['Thin',200],['Light',300],['Regular',400],['Medium',500],['Semibold',600],['Bold',700],['Heavy',800],['Black',900]];
+const B=[['Compressed',62.5],['Condensed',78],['Normal',100],['Expanded',125]];
+
+// Titelwort: jede Letter hat ihre eigene Dicke
+const wort=$('wort');wort.innerHTML=[...'Tantau'].map(c=>`<span aria-hidden="true">${c}</span>`).join('');
+const L=[...wort.children];
+const setz=f=>L.forEach((s,i)=>s.style.fontWeight=Math.round(f(i)));
+const ruhe=()=>setz(i=>100+i*160);ruhe();
+wort.addEventListener('pointermove',e=>{const r=wort.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*6-.5;setz(i=>100+800*Math.exp(-((i-x)**2)/2.6))});
+wort.addEventListener('pointerleave',ruhe);
+
+// Schriftprobe
+const F=[['Tantau','Tantau','normal'],['Italic','Tantau','italic'],['Rounded','Tantau Rounded','normal'],['Mono','Tantau Mono','normal']];
+let f=0;const p=$('probe');
+$('familie').innerHTML=F.map((x,i)=>`<button type="button" id="f-${i}" aria-pressed="${!i}">${x[0]}</button>`).join('');
+const zeig=()=>{const w=+$('r-w').value,b=+$('r-b').value,o=+$('r-o').value,g=+$('r-g').value;
+ p.style.cssText=`font-family:"${F[f][1]}";font-style:${F[f][2]};font-weight:${w};font-stretch:${b}%;font-variation-settings:"opsz" ${o};font-size:min(${g}px,${Math.max(14,g/6)}vw + 10px)`;
+ const n=N.find(x=>x[1]===w);$('o-w').textContent=w+(n?' '+n[0]:'');$('o-b').textContent=String(b).replace('.',',')+' %';$('o-o').textContent=o<=17?'Text':o>=28?'Display':String(o).replace('.',',');$('o-g').textContent=g+' px';
+ $('r-b').disabled=f===3;$('r-o').disabled=f>1;
+ F.forEach((x,i)=>$('f-'+i).setAttribute('aria-pressed',i===f))};
+F.forEach((x,i)=>$('f-'+i).addEventListener('click',()=>{f=i;zeig()}));
+['r-w','r-b','r-o','r-g'].forEach(i=>$(i).addEventListener('input',zeig));zeig();
+
+document.querySelector('.stufen').insertAdjacentHTML('beforeend',N.map(([n,w])=>`<div style="font-weight:${w}"><b>${n}</b><small>${w}</small></div>`).join(''));
+document.querySelector('.breiten').insertAdjacentHTML('beforeend',B.map(([n,w])=>`<div><b style="font-stretch:${w}%">${n}</b><small>${String(w).replace('.',',')} %</small></div>`).join(''));
+$('merk').innerHTML=[['ss01','Tag','Einfaches a'],['ss02','Illit','l mit Bogen'],['zero','A0B0','Null mit Strich'],['tnum','1.171,11','Ziffern gleicher Breite'],['frac','3/4 7/8','Echte Brüche'],['case','(H-H) «A»','Zeichen auf Versalhöhe']].map(([t,s,d])=>`<div><b style='font-feature-settings:"${t}"'>${s}</b><small>${d}, ${t}</small></div>`).join('');
+const Z='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789ÄÖÜäöüßẞÀÂÇÉÈÊËÎÏÑÔŒÆØÅŁŚŻŽŠČŘĞİŐŰàâçéèêëîïñôœæøåłśżžščřğıőűðþđħŋ.,:;…·•!?¡¿&@#§¶*†‡()[]{}/\\|‘’“”‚„‹›«»-–—+−×÷=≠<>≤≥±≈~∞√∫∑∏∂πΩΔµ%‰°€$£¥¢©®™←↑→↓↗↘↔✓⌘½¼¾⅓⅔';
+$('zeichen').replaceChildren(...[...Z].map(c=>{const s=document.createElement('span');s.textContent=c;return s}));
+}
+</script>
+</body>
+</html>
