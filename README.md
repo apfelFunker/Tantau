@@ -52,12 +52,13 @@ Pack a release with `./scripts/make-dmg.sh x.y.z`.
 | Tantau Italic | 100–900 | 62.5–125 % | 17–28 |
 | Tantau Rounded | 100–900 | 62.5–125 % | |
 | Tantau Mono | 100–900 | | |
+| Tantau Web, Web Italic | 100–700 | | 9–80 |
 
 Weights: Ultralight 100, Thin 200, Light 300, Regular 400, Medium 500, Semibold 600, Bold 700, Heavy 800, Black 900.
 
 Widths: Compressed 62.5, Condensed 78, Normal 100, Expanded 125.
 
-Each font has 464 characters and covers most European languages written in the Latin alphabet, including the capital ẞ. Cyrillic and Greek are not included.
+Each font except Tantau Web has 464 characters and covers most European languages written in the Latin alphabet, including the capital ẞ. Cyrillic and Greek are not included.
 
 ### Web
 
@@ -71,6 +72,20 @@ Each font has 464 characters and covers most European languages written in the L
 
 h1 { font-family: Tantau; font-weight: 635; }
 ```
+
+#### Tantau Web
+
+`Tantau-Web.woff2` and `Tantau-Web-Italic.woff2` are a cut for websites. The letters are narrower and spaced like a typical system font, so text takes up about the same room. Spacing adjusts to the font size on its own: open at 12 px, tight in headlines.
+
+```css
+@font-face {
+  font-family: "Tantau Web";
+  src: url(Tantau-Web.woff2) format("woff2");
+  font-weight: 100 700;
+}
+```
+
+This cut has no width axis and 404 characters per font.
 
 ### OpenType features
 
