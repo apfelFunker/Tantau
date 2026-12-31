@@ -16,7 +16,7 @@ from letters import GL
 from kerning import kern_feature
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-S = 2; UPM = 1000*S; VERSION = '1.100'
+S = 2; UPM = 1000*S; VERSION = '1.200'
 SK = math.tan(math.radians(9.4))
 WEIGHTS = [('Ultralight', 100), ('Thin', 200), ('Light', 300), ('Regular', 400), ('Medium', 500), ('Semibold', 600), ('Bold', 700), ('Heavy', 800), ('Black', 900)]
 OPSZ = (9, 28, 80)   # Tantau is drawn for 17 to 28 and keeps those shapes below and above
@@ -64,7 +64,9 @@ def composites():
 
 COMP = composites()
 FIGS = symbols.FIG
-CASE = ['hyphen', 'endash', 'emdash', 'guilsinglleft', 'guilsinglright', 'guillemotleft', 'guillemotright', 'colon', 'periodcentered', 'bullet', 'at', 'parenleft', 'parenright', 'bracketleft', 'bracketright', 'braceleft', 'braceright', 'exclamdown', 'questiondown', 'arrowright', 'arrowleft']
+# characters made of two letters: first, second, how far they move together
+PAIRS = {'uni0132': ('I', 'J', 0), 'uni0133': ('i', 'j', 0), 'uni0140': ('l', 'periodcentered', .5), 'uni0149': ('quoteright', 'n', .4)}
+CASE = ['hyphen', 'endash', 'emdash', 'guilsinglleft', 'guilsinglright', 'guillemotleft', 'guillemotright', 'colon', 'periodcentered', 'bullet', 'at', 'parenleft', 'parenright', 'bracketleft', 'bracketright', 'braceleft', 'braceright', 'exclamdown', 'questiondown', 'arrowright', 'arrowleft', 'arrowup', 'arrowdown', 'arrowboth', 'arrowupdn', 'uni2196', 'uni2197', 'uni2198', 'uni2199', 'semicolon']
 SS1 = [n for n, (b, m, c) in COMP.items() if b == 'a']
 TOPX = {'dotlessi': None, 'dotlessj': None, 'l': None, 'C': .53, 'G': .525, 'c': .53, 'e': .505, 'a': .50, 'J': .72, 'h': None, 'n': .52, 'r': .56, 'R': .47, 'E': .53, 't': None, 'D': .46, 'd': .46, 'L': None, 'S': .505, 'b': .55, 'P': .47, 'p': .53, 'F': .52, 'B': .48, 'y': .5, 'Z': .51, 'k': None}
 
@@ -73,15 +75,16 @@ def anchor(b, g, p, mark):
     """position of an accent on a base glyph in the glyph's own frame"""
     W, V = g.W, p.V; capital = b[0].isupper(); lift = 0
     if capital: lift = CH - p.xh - p.lerp(6, 12, 14) + (p.ov if b in 'CGOQS' else 0)
-    elif b in ('h', 'l', 'k', 'b', 'd'): lift = ASC - p.xh - 8
+    if capital and mark in ('uni0308', 'uni0307'): lift -= p.lerp(41, 26, 26)
+    if not capital and b in ('h', 'l', 'k', 'b', 'd'): lift = ASC - p.xh - 8
     if mark == 'caronalt':
         d = p.V*p.lerp(1.5, 1.10, .74); gap = p.SB*.62
-        if b == 'L': return (p.VC + max(d*.5 + gap*1.2, (W - p.VC)*.44), 0)
-        return ((W if b in 'dl' else g.stemx + V) + d*.5 + gap, 0 if b != 't' else p.lerp(10, 10, 36))
+        if b == 'L': return (p.VC + max(d*.5 + gap*1.2, (W - p.VC)*.44), CH - ASC)
+        return ((440*.36 + V + p.lerp(20, 20, 24) if b == 'l' and p.mono else W if b in 'dl' else g.stemx + V) + d*.5 + gap, 0 if b != 't' else p.lerp(0, 0, 24))
     if mark == 'uni0328':
-        x = {'a': W - V*.5, 'a.ss01': W - V*.5, 'e': W*.62, 'A': W - p.VC*.60, 'E': W*.80, 'I': W*.5, 'i': W*.5, 'dotlessi': W*.5, 'U': W*.56, 'u': W - V*.5}.get(b, W*.55); return (x, 0)
+        x = {'a': W - p.H*p.lerp(1, .92, .74)*.52, 'a.ss01': W - p.H*p.lerp(1, .92, .74)*.52, 'e': W*.62, 'A': W - p.VC*p.wd(.62, .70, .70) if p.rounded else W - p.H*p.lerp(1, .92, .74)*.52 - 3, 'E': W*.74, 'I': W*.5, 'i': W*.5, 'dotlessi': W*.5, 'U': W*.56, 'u': W - p.H*p.lerp(1, .92, .74)*.52}.get(b, W*.55); return (x, 0)
     if mark in BELOW: return ({'C': .53, 'c': .53, 'r': None, 'k': .52, 'K': .5, 'L': .53, 'G': .53, 't': None, 'N': .5}.get(b, .5), 0) if False else (
-        {'r': V/2 if not p.mono else W*.36, 't': getattr(g, 'stemx', 0) + V*.95, 'l': W/2, 'T': W/2}.get(b, W*{'C': .53, 'c': .53, 'L': .53, 'G': .53}.get(b, .5)), 0)
+        {'r': V/2 if not p.mono else W*.36, 't': getattr(g, 'stemx', 0) + V + 40, 'l': W/2, 'T': W/2}.get(b, W*{'C': .53, 'c': .53, 'L': .53, 'G': .53}.get(b, .5)), 0)
     f = TOPX.get(b, .5)
     if f is None:
         if b == 'dotlessi': x = V/2 if not p.mono else W*.5 + 8
@@ -97,15 +100,15 @@ def anchor(b, g, p, mark):
 def draw_master(args):
     """all outlines of one master: name -> (segments per contour, advance) plus composites"""
     fam, wg, wd, op = args
-    p = P(wg, wd, op, mono=fam == 'mono', rounded=fam == 'rounded'); sk = SK if fam == 'italic' else 0; sx = -p.xh/2*sk
+    p = P(wg, wd, op, mono=fam == 'mono', rounded=fam == 'rounded'); sk = p.sk = SK if fam == 'italic' else 0; sx = -p.xh/2*sk
     simple, comp, box = {}, {}, {}
-    for n, f in GL.items():
+    for n, f in {**GL, **(symbols.MONO if p.mono else {})}.items():
         g = f(p); mark = getattr(g, 'mark', False); off = getattr(g, 'off', 0)
         if n == 'zero' and p.mono: g = GL['zero.zero'](p)
         if mark: dx, adv = 0, 0
         elif p.mono: dx, adv = (600 - g.W)/2 + (off*0), 600
         else:
-            tuck = lambda k: k*p.SB - (p.V*.17 if p.rounded and .05 < k < .25 else 0)   # round ends of diagonals pull in
+            tuck = lambda k: k*p.SB - (p.V*.17 if p.rounded and .05 < k < .25 and n not in ('seven', 'f', 't', 'r') else 0)   # round ends of diagonals pull in
             dx = tuck(g.l) - off; adv = dx + g.W + tuck(g.r)
         g.shift(dx); box[n] = (g, dx, adv)
         simple[n] = (finish(g.cons, p, sk), adv)
@@ -115,7 +118,8 @@ def draw_master(args):
     def compose(b, m):
         g, dx, adv = box[b]; a = adv
         if m == 'caronalt' and not p.mono and b in 'dlt': a = adv + p.V*p.lerp(1.5, 1.10, .74) + p.SB*(.10 if b != 't' else -.2)
-        if b == 'dotlessi' and m in ('uni0308', 'uni0302', 'tildecomb', 'uni0304') and not p.mono: a = adv + p.lerp(0, 0, 22); return ([(b, a/2 - adv/2, 0), (m, at(b, m)[0] + a/2 - adv/2, at(b, m)[1])], a)
+        if b in ('dotlessi', 'I') and m in ('uni0308', 'uni0302', 'tildecomb', 'uni0304') and not p.mono:
+            a = adv + (p.lerp(30, 50, 80) if b != 'I' else p.lerp(20, 40, 60))*p.wd(.74, 1, 1.16); return ([(b, a/2 - adv/2, 0), (m, at(b, m)[0] + a/2 - adv/2, at(b, m)[1])], a)
         return ([(b, 0, 0), (m, *at(b, m))], a)
     for n, (b, m, c) in COMP.items():
         comp[n] = compose(b, m)
@@ -123,8 +127,11 @@ def draw_master(args):
     for c, m in SPACING.items():
         w = 300 if not p.mono else 600; comp[SPNAME[c]] = ([(m, w/2 + sx, 0)], w)
     comp['Idot'] = comp['uni0130']
+    if not p.mono:                                       # old joined characters, set from their two letters
+        for n, (a, b, k) in PAIRS.items(): comp[n] = ([(a, 0, 0), (b, box[a][2] - k*p.SB, 0)], box[a][2] + box[b][2] - 2*k*p.SB*(b == 'periodcentered'))
+        g, dx, adv = box['L']; q, qx, qa = box['periodcentered']; comp['uni013F'] = ([('L', 0, 0), ('periodcentered', dx + p.VC + (g.W - p.VC)*.58 - qa/2 + 40*sk, 40)], adv)
     for n in CASE:
-        dy = {'exclamdown': CH - p.xh, 'questiondown': CH - p.xh, 'colon': (CH - p.xh)/2, 'periodcentered': 72, 'bullet': 56, 'at': 72, 'arrowright': 22, 'arrowleft': 22}.get(n, (CH - p.xh)/2 if n[0] in 'hge' else 51)
+        dy = {'exclamdown': CH - p.xh, 'questiondown': CH - p.xh, 'colon': (CH - p.xh)/2, 'periodcentered': 72, 'bullet': 56, 'at': 72, 'semicolon': (CH - p.xh)/2}.get(n, 22 if n[:5] == 'arrow' or n[:5] == 'uni21' or (p.mono and n in ('hyphen', 'endash', 'emdash')) else (CH - p.xh)/2 if n[0] in 'hge' else 51)
         comp[n + '.case'] = ([(n, dy*sk, dy)], box[n][2])
     if not p.mono:
         tw = max(box[f][2] for f in FIGS if f != 'one'); tw = box['zero'][2]*.5 + tw*.5
@@ -206,7 +213,7 @@ def ttf(m, paths, fam, names):
     order = ['.notdef', 'space'] + sorted(n for n in list(m['simple']) + list(m['comp']) if n not in ('.notdef', 'space', 'Idot'))
     fb = FontBuilder(UPM, isTTF=True); fb.setupGlyphOrder(order)
     cm = {0x20: 'space', 0xA0: 'space', 0x2003: 'uni2003', 0x2002: 'uni2002', 0x2009: 'uni2009', 0x200A: 'uni200A', 0x202F: 'uni202F', 0x2007: 'uni2007', 0x200B: 'uni200B'}
-    cm.update({ord(c): n for c, n in CMAP.items()}); cm.update({int(n[3:], 16): n for n in COMP}); cm.update({ord(c): SPNAME[c] for c in SPACING}); cm.update(MARKS)
+    cm.update({ord(c): n for c, n in CMAP.items()}); cm.update({int(n[3:], 16): n for n in COMP}); cm.update({int(n[3:], 16): n for n in [*PAIRS, 'uni013F', 'uni017F'] if n in m['comp'] or n in m['simple']}); cm.update({ord(c): SPNAME[c] for c in SPACING}); cm.update(MARKS)
     fb.setupCharacterMap(cm); gl = {}; hm = {}
     for n in order:
         pen = TTGlyphPen({k: None for k in order})
@@ -306,4 +313,4 @@ if __name__ == '__main__':
     if len(fams) > 1:
         import subprocess
         ps = [subprocess.Popen([sys.executable, __file__, f]) for f in fams]; sys.exit(max(q.wait() for q in ps))
-    with ProcessPoolExecutor(6) as pool: print(build(fams[0], pool))
+    with ProcessPoolExecutor(2) as pool: print(build(fams[0], pool))

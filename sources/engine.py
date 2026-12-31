@@ -11,6 +11,8 @@ CH, ASC, DESC = 712, 742, -198
 class Con:
     """One contour. The r flag marks a free corner that Tantau Rounded softens."""
 
+    dot = oval_hole = False
+
     def __init__(s, x, y, r=1, hole=False):
         s.start = (x, y, r); s.seg = []; s.hole = hole; s.cur = (x, y)
 
@@ -126,15 +128,37 @@ def round_corners(segs, rad):
         for k in (i, (i + 1) % n):
             tot = raw[k-1] + raw[k]
             if raw[i] and tot: ds[i] = min(ds[i], raw[i] * lens[k] * (.98 if segs[k][0] == 'L' else .60) / tot)
-    cut = list(segs)
+    cut = list(segs); caps = {}
+    for i in range(n):                                  # free end of a curved stroke: one square cut, one half circle
+        j, k = (i + 1) % n, (i + 2) % n
+        if segs[i][2] == 2 and segs[j][0] == 'L' and segs[i][0] == segs[k][0] == 'C':
+            A, B = segs[i][1], segs[k][1]; A_ = A if seglen(A) >= seglen(B) else tuple(reversed(B)); I_ = tuple(reversed(B)) if A_ is A else A
+            P, Q = A_[3], I_[3]; lo, hi = .35, 1; up = 1 if A_[0][1] > P[1] else -1
+            for _ in range(24):                                 # A_ = outer edge, I_ = inner edge; furthest cut whose cap stays behind the flat cut
+                t = (lo + hi)/2; q = split(A_, t)[0]; d = tan_end(q); nx = (-d[1], d[0]); w = (Q[0] - P[0])*nx[0] + (Q[1] - P[1])*nx[1]
+                if w < 0: nx = (-nx[0], -nx[1]); w = -w
+                w = max(w, math.dist(P, Q)*.62)
+                if (q[3][1] + nx[1]*w/2 - P[1])*up > w/2: lo = t
+                else: hi = t
+            o = split(A_, t)[0]; a = o[3]; e = (a[0] + nx[0]*w, a[1] + nx[1]*w); z = math.dist(e, I_[0])
+            f0 = z/math.dist(o[0], o[3])                        # inner edge runs parallel to the outer one
+            inn = (I_[0], (I_[0][0] + (o[1][0] - o[0][0])*f0, I_[0][1] + (o[1][1] - o[0][1])*f0), (e[0] - (o[3][0] - o[2][0])*f0, e[1] - (o[3][1] - o[2][1])*f0), e)
+            q2 = inn[2]; s2 = 1 if I_[0][1] < e[1] else -1; inn = (inn[0], inn[1], (q2[0], I_[0][1] + max(0, (q2[1] - I_[0][1])*s2)*s2), e)      # never dips past its own apex
+            r = w/2; m = ((a[0] + e[0])/2 + d[0]*r, (a[1] + e[1])/2 + d[1]*r); h = r*.5523
+            c1 = (a, (a[0] + d[0]*h, a[1] + d[1]*h), (m[0] - nx[0]*h, m[1] - nx[1]*h), m); c2 = (m, (m[0] + nx[0]*h, m[1] + nx[1]*h), (e[0] + d[0]*h, e[1] + d[1]*h), e)
+            if A_ is A: cut[i] = ('C', o, 1); cut[k] = ('C', tuple(reversed(inn)), segs[k][2]); caps[i] = [('C', c1), ('C', c2)]
+            else: cut[i] = ('C', inn, 1); cut[k] = ('C', tuple(reversed(o)), segs[k][2]); caps[i] = [('C', tuple(reversed(c2))), ('C', tuple(reversed(c1)))]
+    ends = {(i + 1) % n for i in caps}
     for i in range(n):
-        if segs[i][2]:
+        if segs[i][2] and i not in caps and i not in ends:
             j = (i + 1) % n
             cut[i] = trim(cut[i], ds[i], True); cut[j] = trim(cut[j], ds[i], False)
     out = []
     for i in range(n):
+        if i in ends: continue
         out.append((cut[i][0], cut[i][1]))
-        if segs[i][2]:
+        if i in caps: out += caps[i]
+        elif segs[i][2]:
             j = (i + 1) % n; a = cut[i][1][-1]; b = cut[j][1][0]
             u, v = tan_end(cut[i][1]), tan_start(cut[j][1])
             phi = math.acos(max(-1, min(1, u[0]*v[0] + u[1]*v[1])))
@@ -189,8 +213,8 @@ class P:
         p.ov = {100: 9, 400: 11, 900: 13}[wght]
         # curve tension: narrow designs flatten their sides, wide ones their tops
         p.kh, p.kv = {62.5: (.60, .72), 100: (.575, .60), 125: (.64, .60)}[wdth]
-        p.text = text
-        p.rad = V * .49 if rounded else 0
+        p.text = text; p.sk = 0                 # slant, set for the italic
+        p.rad = V * .54 if rounded else 0
         p.t = (wght - 400) / 500 if wght >= 400 else (wght - 400) / 300  # -1 .. 1
 
     def lerp(p, a, b, c):
@@ -215,7 +239,7 @@ class P:
     def small(p, s):
         """parameters for a glyph that will be scaled by s but keep its colour"""
         q = P.__new__(P); q.__dict__.update(p.__dict__)
-        f = p.lerp(1.0, .85, .64) / s
+        f = p.lerp(1.0, .76, .64) / s
         q.V, q.H, q.VC, q.HC = p.V*f, p.H*f, p.VC*f, p.HC*f
         q.cw = p.cw * p.lerp(1, .90, .88); q.rad = p.rad * f
         return q
@@ -241,7 +265,7 @@ class G:
 
     def oval(g, x0, y0, x1, y1, hole=False, kh=None, kv=None):
         p = g.p; kh = kh or p.kh; kv = kv or p.kv; cx, cy = (x0+x1)/2, (y0+y1)/2
-        c = g.M(x1, cy, 0, hole)
+        c = g.M(x1, cy, 0, hole); c.oval_hole = hole
         c.vq(cx, y1, kh, kv).hq(x0, cy, kh, kv).vq(cx, y0, kh, kv).hq(x1, cy, kh, kv)
         return c.end()
 
@@ -249,7 +273,7 @@ class G:
         g.oval(x0, y0, x1, y1, **k); g.oval(x0+V, y0+H, x1-V, y1-H, True, **k)
 
     def dot(g, cx, cy, d):
-        g.oval(cx-d/2, cy-d/2, cx+d/2, cy+d/2, kh=.5523, kv=.5523)
+        g.oval(cx-d/2, cy-d/2, cx+d/2, cy+d/2, kh=.5523, kv=.5523); g.cons[-1].dot = True
 
     def shift(g, dx, dy=0):
         g.cons = [c_map(c, lambda x, y: (x+dx, y+dy)) for c in g.cons]; return g
@@ -273,7 +297,7 @@ class G:
         g.cons += [c_map(c, lambda x, y: (x+dx, y+dy)) for c in o.cons]; return g
 
     # -- strokes along a skeleton, thinner where they run horizontally
-    def stroke(g, start, segs, V=None, H=None, r=(1, 1)):
+    def stroke(g, start, segs, V=None, H=None, r=(1, 1), jr=None):
         """segs: ('L',(x,y)) or ('C',a,b,c). r flags round either end."""
         V = V or g.p.V; H = H or g.p.H; path = []; cur = start
         for s in segs: path.append((cur,) + tuple(s[1:])); cur = s[-1]
@@ -296,21 +320,26 @@ class G:
             return res
         L, R = side(1), reverse(side(-1))
         c = g.M(*L[0][1][0], r[0])
-        def emit(lst, last):
+        def emit(lst, last, js):
             for i, (t, q) in enumerate(lst):
-                f = last if i == len(lst)-1 else 0
+                f = last if i == len(lst)-1 else js[i]
                 c.L(*q[1], f) if t == 'L' else c.C(*q[1], *q[2], *q[3], f)
-        emit(L, r[1]); c.L(*R[0][1][0], r[1]); emit(R, r[0])
+        jr = jr or (0,)*len(path); emit(L, r[1], (0,)*len(path)); c.L(*R[0][1][0], r[1]); emit(R, r[0], tuple(reversed(jr)))
         return c
 
 
 def c_map(c, f):
-    n = c.map(f); n.needs_close = c.needs_close; return n
+    n = c.map(f); n.needs_close = c.needs_close; n.dot = c.dot; n.oval_hole = c.oval_hole; return n
 
 
 def hwid(t, dx, dy):
     """horizontal width of a diagonal of thickness t"""
     return t * math.hypot(dx, dy) / abs(dy)
+
+
+def hws(p, t, dx, dy):
+    """like hwid, dx signed (run to the right going up), corrected for the slant"""
+    return t*math.hypot(dx + p.sk*dy, dy)/abs(dy)
 
 
 def finish(cons, p, skew=0):
@@ -322,6 +351,7 @@ def finish(cons, p, skew=0):
         want_cw = not c.hole  # TrueType: filled contours run clockwise (negative area)
         if (a > 0) == want_cw: s = reverse(s)
         if skew:
-            s = [(t, tuple((x + y*skew, y) for x, y in q)) for t, q in s]
+            ys = [y for _, q in s for _, y in q]; cy = (min(ys) + max(ys))/2; e = p.lerp(.015, .035, .045) if c.oval_hole else 0
+            s = [(t, tuple((x + (cy if c.dot else y)*skew + (y - cy)*e, y) for x, y in q)) for t, q in s]
         out.append(s)
     return out

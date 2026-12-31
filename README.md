@@ -57,7 +57,7 @@ Weights: Ultralight 100, Thin 200, Light 300, Regular 400, Medium 500, Semibold 
 
 Widths: Compressed 62.5, Condensed 78, Normal 100, Expanded 125.
 
-Each font has 464 characters and covers most European languages written in the Latin alphabet, including the capital ẞ. Cyrillic and Greek are not included.
+Each font has 470 characters and covers most European languages written in the Latin alphabet, including the capital ẞ. Cyrillic and Greek are not included.
 
 ### Tantau or Tantau Display
 

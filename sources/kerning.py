@@ -68,10 +68,10 @@ def kern_feature(p, box, comp, ss1):
             k = -(s - ref)*.92; pct = l in PUNCT or r in PUNCT
             if pct: k *= .85
             if l == 'r' and r == 'hyphen': k *= .4
-            room = p.SB*(.95 if not pct else .75)
+            room = p.SB*(.95 if not pct or r == 'colon' else .75)
             k = max(k, -(max(0, mn - room))) if mn < 9e8 else k
             k = min(k, p.SB*.30 if mn < p.SB*.9 else 0)
-            if mn < p.SB*.55: k = max(k, p.SB*.55 - mn)   # open pairs that would touch
+            if mn < p.SB*.72: k = max(k, p.SB*.72 - mn)   # open pairs that would touch
             if abs(k) < 5: k = 0
             val[l, r] = round(k*S_)
     inv = {}
@@ -89,8 +89,16 @@ def kern_feature(p, box, comp, ss1):
     for k, m in LEFT.items(): f.insert(0, f'@L_{k} = {members(k, m, extra_l)};')
     for k, m in RIGHT.items(): f.insert(0, f'@R_{k} = {members(k, m, extra_r)};')
     for (l, r), v in val.items(): f.append(f'pos @L_{l} @R_{r} {v};')
-    for l in 'TVWYFPf': f.append(f"pos @L_{l} [uni00EF uni00EE uni0129 uni012B] {round(p.lerp(0, 45, 80)*p.wd(.75, 1, 1)*S_)};")
+    for l in 'TVWYFPf': f.append(f"pos @L_{l} [uni00EF uni00EE uni0129 uni012B] {round(p.lerp(0, 20, 40)*p.wd(.75, 1, 1)*S_)};")
     f.append(f"pos [uni010F uni0165 uni013E] [a o e c d q g s n m r p u v w z] {round(-p.SB*S_)};")
+    fam = lambda b: ' '.join([b] + inv.get(b, []))           # tails that would run into the hook of j
+    jj = 'dotlessj ' + fam('j')
+    for l, m, o in (('g', fam('g'), 0), ('g', 'uni0105 uni0173', p.lerp(.40, .25, .50)), ('g', 'uni012F', p.lerp(.36, .10, 0)), ('j', jj, 0), ('eng', 'eng', 0)):
+        k = max(0, p.SB*.42 - gap(l, 'j')[1]) + p.SB*o                # o: the ogonek reaches further right
+        f.append(f'enum pos [{m}] [{jj}] {round(k*S_)};')
+    f.append(f"enum pos [q Q comma semicolon quotesinglbase quotedblbase bracketright] @R_j {round(p.lerp(0, 14, 60)*S_)};")
+    if not p.rounded: f.append(f"enum pos Q [@R_A @R_X] {round(p.lerp(-12, -22, -20)*S_)};")
+    for n, k in (('one', p.lerp(16, 30, 38) + (p.lerp(6, 14, 32) if p.rounded else 0)), ('seven', p.lerp(34, 44, 52)), ('nine', p.lerp(0, 0, 12))): f.append(f'pos fraction {n}.dnom {round(k*p.wd(.75, 1, 1.12)*S_)};')   # flags that would run into the slash
     f.append('} KERN; } kern;'); return '\n'.join(f)
 
 
