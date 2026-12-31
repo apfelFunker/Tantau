@@ -16,9 +16,10 @@ from letters import GL
 from kerning import kern_feature
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-S = 2; UPM = 1000*S; VERSION = '1.000'
+S = 2; UPM = 1000*S; VERSION = '1.100'
 SK = math.tan(math.radians(9.4))
 WEIGHTS = [('Ultralight', 100), ('Thin', 200), ('Light', 300), ('Regular', 400), ('Medium', 500), ('Semibold', 600), ('Bold', 700), ('Heavy', 800), ('Black', 900)]
+OPSZ = (9, 28, 80)   # Tantau is drawn for 17 to 28 and keeps those shapes below and above
 WIDTHS = [('Compressed', 62.5), ('Condensed', 78), ('', 100), ('Expanded', 125)]
 
 CMAP = {c: c for c in 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'}
@@ -235,6 +236,45 @@ def ttf(m, paths, fam, names):
 FAMILY = dict(roman=('Tantau', 'Regular', 'Tantau'), italic=('Tantau', 'Italic', 'Tantau-Italic'), rounded=('Tantau Rounded', 'Regular', 'Tantau-Rounded'), mono=('Tantau Mono', 'Regular', 'Tantau-Mono'))
 
 
+def instances(ds, family, ps, suffix, width, size):
+    """the 36 named styles"""
+    for wn, wv in (WIDTHS if width else [('', 100)]):
+        for gn, gv in WEIGHTS:
+            i = InstanceDescriptor(); full = (wn + ' ' + gn).strip() + suffix; full = 'Italic' if full == 'Regular Italic' else full
+            i.styleName = full; i.familyName = family; i.postScriptFontName = f"{ps}-{full.replace(' ', '')}"
+            i.location = {'Weight': ds.axes[0].map_forward(gv)}
+            if width: i.location['Width'] = wv
+            if size: i.location['Optical Size'] = 28
+            ds.addInstance(i)
+
+
+def stretch(vf):
+    """offer the whole range of optical sizes; outside 17 to 28 nothing changes any more"""
+    a = next(x for x in vf['fvar'].axes if x.axisTag == 'opsz'); lo = (a.minValue - a.defaultValue)/(a.defaultValue - OPSZ[0])
+    a.minValue, a.defaultValue, a.maxValue = OPSZ; vf['avar'].segments['opsz'] = {-1.0: -1.0, lo: -1.0, 0.0: 0.0, 1.0: 1.0}
+
+
+def stat(vf, fam, width, size):
+    vals = [dict(value=v, name=n, **({'flags': 2, 'linkedValue': 700} if v == 400 else {})) for n, v in WEIGHTS]
+    ax = [dict(tag='wght', name='Weight', ordering=1, values=vals)]
+    if width: ax.append(dict(tag='wdth', name='Width', ordering=0, values=[dict(value=v, name=n or 'Normal', **({'flags': 2} if v == 100 else {})) for n, v in WIDTHS]))
+    if size: ax.append(dict(tag='opsz', name='Optical Size', ordering=2, values=[dict(value=17, name='Text'), dict(value=28, name='Large', flags=2)]))
+    if fam in ('roman', 'italic'): ax.append(dict(tag='ital', name='Italic', ordering=3, values=[dict(value=1, name='Italic')] if fam == 'italic' else [dict(value=0, name='Roman', flags=2, linkedValue=1)]))
+    buildStatTable(vf, ax, elidedFallbackName=2, macNames=False)
+
+
+def save(vf, file, masters):
+    for n, g in vf['glyf'].glyphs.items():
+        g.expand(vf['glyf'])
+        if g.isComposite(): g.components[0].flags |= 0x0400
+        elif g.numberOfContours > 1: g.flags[0] |= 0x40
+    os.makedirs(f'{ROOT}/fonts/variable', exist_ok=True); os.makedirs(f'{ROOT}/fonts/webfonts', exist_ok=True)
+    tags = [a.axisTag for a in vf['fvar'].axes]; out = f"{ROOT}/fonts/variable/{file}[{','.join(sorted(tags))}].ttf"; vf.save(out)
+    w = TTFont(out); w.flavor = 'woff2'; w.save(f'{ROOT}/fonts/webfonts/{file}.woff2')
+    return f"{file}: {len(vf.getGlyphOrder())} glyphs, {len(vf.getBestCmap())} characters, {masters} masters, ttf {os.path.getsize(out)//1024} KB, woff2 {os.path.getsize(f'{ROOT}/fonts/webfonts/{file}.woff2')//1024} KB"
+
+
+
 def build(fam, pool):
     family, style, file = FAMILY[fam]; widths = [100] if fam == 'mono' else WD; ops = OP if fam in ('roman', 'italic') else [28]
     locs = [(w, d, o) for w in WG for d in widths for o in ops]
@@ -253,30 +293,12 @@ def build(fam, pool):
         if len(widths) > 1: s.location['Width'] = l[1]
         if len(ops) > 1: s.location['Optical Size'] = l[2]
         ds.addSource(s)
-    suffix = ' Italic' if fam == 'italic' else ''
-    for wn, wv in (WIDTHS if len(widths) > 1 else [('', 100)]):
-        for gn, gv in WEIGHTS:
-            i = InstanceDescriptor(); full = (wn + ' ' + gn).strip() + suffix; full = full.replace('Regular Italic', 'Italic') if full == 'Regular Italic' else full
-            i.styleName = full; i.familyName = family; i.postScriptFontName = f"{ps.replace('Italic', '')}-{full.replace(' ', '')}"; i.userLocation = {'Weight': gv}
-            if len(widths) > 1: i.userLocation['Width'] = wv
-            if len(ops) > 1: i.userLocation['Optical Size'] = 28
-            i.location = {k: v for k, v in i.userLocation.items()}; i.location['Weight'] = ds.axes[0].map_forward(gv); i.userLocation = {}; ds.addInstance(i)
+    instances(ds, family, ps.replace('Italic', ''), ' Italic' if fam == 'italic' else '', len(widths) > 1, len(ops) > 1)
     vf, _, _ = varLib.build(ds)
-    vals = [dict(value=v, name=n, **({'flags': 2, 'linkedValue': 700} if v == 400 else {})) for n, v in WEIGHTS]
-    ax = [dict(tag='wght', name='Weight', ordering=1, values=vals)]
-    if len(widths) > 1: ax.append(dict(tag='wdth', name='Width', ordering=0, values=[dict(value=v, name=n or 'Normal', **({'flags': 2} if v == 100 else {})) for n, v in WIDTHS]))
-    if len(ops) > 1: ax.append(dict(tag='opsz', name='Optical Size', ordering=2, values=[dict(value=17, name='Text'), dict(value=28, name='Display', flags=2)]))
-    if fam in ('roman', 'italic'): ax.append(dict(tag='ital', name='Italic', ordering=3, values=[dict(value=1, name='Italic')] if fam == 'italic' else [dict(value=0, name='Roman', flags=2, linkedValue=1)]))
-    buildStatTable(vf, ax, elidedFallbackName=2, macNames=False)
+    if len(ops) > 1: stretch(vf)
+    stat(vf, fam, len(widths) > 1, len(ops) > 1)
     vf['name'].setName(ps, 25, 3, 1, 0x409)
-    for n, g in vf['glyf'].glyphs.items():
-        g.expand(vf['glyf'])
-        if g.isComposite(): g.components[0].flags |= 0x0400
-        elif g.numberOfContours > 1: g.flags[0] |= 0x40
-    os.makedirs(f'{ROOT}/fonts/variable', exist_ok=True); os.makedirs(f'{ROOT}/fonts/webfonts', exist_ok=True)
-    tags = [a.axisTag for a in vf['fvar'].axes]; out = f"{ROOT}/fonts/variable/{file}[{','.join(sorted(tags))}].ttf"; vf.save(out)
-    w = TTFont(out); w.flavor = 'woff2'; w.save(f'{ROOT}/fonts/webfonts/{file}.woff2')
-    return f"{file}: {len(vf.getGlyphOrder())} glyphs, {len(vf.getBestCmap())} characters, {len(locs)} masters, ttf {os.path.getsize(out)//1024} KB, woff2 {os.path.getsize(f'{ROOT}/fonts/webfonts/{file}.woff2')//1024} KB"
+    return save(vf, file, len(locs))
 
 
 if __name__ == '__main__':

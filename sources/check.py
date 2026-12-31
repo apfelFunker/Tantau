@@ -1,4 +1,4 @@
-"""Technical checks on the built fonts.   python check.py [Tantau|Tantau-Italic|Tantau-Rounded|Tantau-Mono]"""
+"""Technical checks on the built fonts.   python check.py [Tantau|Tantau-Italic|Tantau-Display|Tantau-Display-Italic|Tantau-Rounded|Tantau-Mono]"""
 import glob, os, sys, itertools
 import uharfbuzz as hb
 from fontTools.ttLib import TTFont
@@ -26,5 +26,8 @@ for f in [x for x in sorted(glob.glob(ROOT + '/fonts/variable/*.ttf')) if len(sy
     ok(nm('A1 12/34', {'frac': True}) == ['A', 'one', 'space', 'one.numr', 'two.numr', 'fraction', 'three.dnom', 'four.dnom'], n + ' frac'); ok(nm('(', {'case': True}) == ['parenleft.case'], n + ' case'); ok(nm('a', {'ss01': True}) == ['a.ss01'], n + ' ss01')
     ok(nm('i\u0301\u0302')[0] in ('uni00ED', 'dotlessi'), n + ' ccmp'); ok(shape(F, 'x\u0301')[1][2] != 0, n + ' mark')
     print(n, 'instances', len(t['fvar'].instances), 'glyphs', len(t.getGlyphOrder()))
+ax = {}
+for f in glob.glob(ROOT + '/fonts/variable/*opsz*.ttf'): ax[os.path.basename(f)] = [(a.axisTag, a.minValue, a.defaultValue, a.maxValue) for a in TTFont(f, lazy=True)['fvar'].axes]
+ok(len(ax) == 4 and len(set(map(str, ax.values()))) == 1, f'Tantau and Tantau Display differ in their axes {ax}')
 st = glob.glob(ROOT + '/fonts/static/*/*.ttf'); ps = [TTFont(f, lazy=True)['name'].getDebugName(6) for f in st]; ok(len(set(ps)) == len(st), 'duplicate static names'); print(len(st), 'static')
 print('\n'.join(bad[:40]) or 'all checks passed'); sys.exit(bool(bad))

@@ -14,7 +14,7 @@ def jobs():
     def add(file, family, loc, it, folder, wd=100):
         for n, w in WEIGHTS: out.append((file, family, n, w, {**loc, 'wght': w}, it, folder, wd))
     for it, f in ((0, 'Tantau[opsz,wdth,wght].ttf'), (1, 'Tantau-Italic[opsz,wdth,wght].ttf')):
-        add(f, 'Tantau Display', dict(wdth=100, opsz=28), it, 'Tantau Display'); add(f, 'Tantau Text', dict(wdth=100, opsz=17), it, 'Tantau Text')
+        add(f, 'Tantau', dict(wdth=100, opsz=28), it, 'Tantau'); add(f.replace('Tantau', 'Tantau-Display', 1), 'Tantau Display', dict(wdth=100, opsz=28), it, 'Tantau Display'); add(f, 'Tantau Text', dict(wdth=100, opsz=17), it, 'Tantau Text')
         for wn, wv in WIDTHS:
             if wn: add(f, 'Tantau ' + wn, dict(wdth=wv, opsz=28), it, 'Tantau ' + wn, wv)
     add('Tantau-Rounded[wdth,wght].ttf', 'Tantau Rounded', dict(wdth=100), 0, 'Tantau Rounded'); add('Tantau-Mono[wght].ttf', 'Tantau Mono', {}, 0, 'Tantau Mono')

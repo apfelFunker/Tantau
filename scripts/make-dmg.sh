@@ -4,7 +4,7 @@
 #
 #   ./scripts/make-dmg.sh 1.0.0
 #
-# dist/Tantau-x.y.z.dmg  the four variable fonts next to a link to the Fonts folder
+# dist/Tantau-x.y.z.dmg  the variable fonts next to a link to the Fonts folder
 # dist/Tantau-x.y.z.zip  everything: variable, static and web fonts
 #
 # Font files carry no signature of their own. The image is signed when a
@@ -27,6 +27,8 @@ chmod 755 "$STAGE/dmg"
 VARIABLE="$ROOT/fonts/variable"
 cp "$VARIABLE/Tantau[opsz,wdth,wght].ttf" "$STAGE/dmg/Tantau.ttf"
 cp "$VARIABLE/Tantau-Italic[opsz,wdth,wght].ttf" "$STAGE/dmg/Tantau Italic.ttf"
+cp "$VARIABLE/Tantau-Display[opsz,wdth,wght].ttf" "$STAGE/dmg/Tantau Display.ttf"
+cp "$VARIABLE/Tantau-Display-Italic[opsz,wdth,wght].ttf" "$STAGE/dmg/Tantau Display Italic.ttf"
 cp "$VARIABLE/Tantau-Rounded[wdth,wght].ttf" "$STAGE/dmg/Tantau Rounded.ttf"
 cp "$VARIABLE/Tantau-Mono[wght].ttf" "$STAGE/dmg/Tantau Mono.ttf"
 cp "$ROOT/LICENSE" "$STAGE/dmg/OFL.txt"

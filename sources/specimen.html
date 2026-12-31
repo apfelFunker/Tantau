@@ -3,11 +3,13 @@
 <head>
 <meta charset="utf-8">
 <title>Tantau Schriftprobe</title>
-<meta name="claude:search" content="Interaktive Schriftprobe der variablen Schrift Tantau. Man tippt eigenen Text, regelt Dicke, Breite und optische Größe stufenlos und wechselt zwischen Tantau, Italic, Rounded und Mono. Schwarz-weiße Seite mit sehr großer Schrift, ähnlich einer Type-Specimen-Seite.">
+<meta name="claude:search" content="Interaktive Schriftprobe der variablen Schrift Tantau. Man tippt eigenen Text, regelt Dicke, Breite und optische Größe stufenlos und wechselt zwischen Tantau, Tantau Display, Italic, Rounded und Mono. Schwarz-weiße Seite mit sehr großer Schrift, ähnlich einer Type-Specimen-Seite.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 @font-face{font-family:Tantau;src:url(fonts/webfonts/Tantau.woff2) format("woff2");font-weight:100 900;font-stretch:62.5% 125%;font-style:normal}
 @font-face{font-family:Tantau;src:url(fonts/webfonts/Tantau-Italic.woff2) format("woff2");font-weight:100 900;font-stretch:62.5% 125%;font-style:italic}
+@font-face{font-family:"Tantau Display";src:url(fonts/webfonts/Tantau-Display.woff2) format("woff2");font-weight:100 900;font-stretch:62.5% 125%;font-style:normal}
+@font-face{font-family:"Tantau Display";src:url(fonts/webfonts/Tantau-Display-Italic.woff2) format("woff2");font-weight:100 900;font-stretch:62.5% 125%;font-style:italic}
 @font-face{font-family:"Tantau Rounded";src:url(fonts/webfonts/Tantau-Rounded.woff2) format("woff2");font-weight:100 900;font-stretch:62.5% 125%}
 @font-face{font-family:"Tantau Mono";src:url(fonts/webfonts/Tantau-Mono.woff2) format("woff2");font-weight:100 900}
 :root{color-scheme:light dark;--bg:light-dark(#fff,#000);--ink:light-dark(#0a0a0a,#f5f5f5);--dim:light-dark(#5c5c5c,#a3a3a3);--line:light-dark(#dedede,#2c2c2c);--soft:light-dark(#f3f3f3,#141414);--hit:light-dark(#0062e0,#5aa9ff)}
@@ -62,7 +64,7 @@ pre{margin:0;background:var(--soft);border-radius:14px;padding:20px;overflow-x:a
 <div class="regler">
 <label for="r-w">Dicke<output id="o-w"></output><input id="r-w" type="range" min="100" max="900" value="560"></label>
 <label for="r-b">Breite<output id="o-b"></output><input id="r-b" type="range" min="62.5" max="125" step=".5" value="100"></label>
-<label for="r-o">Optische Größe<output id="o-o"></output><input id="r-o" type="range" min="17" max="28" step=".5" value="28"></label>
+<label for="r-o">Optische Größe<output id="o-o"></output><input id="r-o" type="range" min="9" max="80" step="1" value="28"></label>
 <label for="r-g">Schriftgröße<output id="o-g"></output><input id="r-g" type="range" min="14" max="180" value="84"></label>
 </div>
 </section>
@@ -72,10 +74,11 @@ pre{margin:0;background:var(--soft);border-radius:14px;padding:20px;overflow-x:a
 <section class="breiten"><h2>Von schmal bis breit</h2></section>
 
 <section>
-<h2>Display für Großes, Text für Kleines</h2>
+<h2>Tantau und Tantau Display</h2>
 <div class="zwei">
-<div><p class="gross" style="font-weight:650;font-variation-settings:'opsz' 28">Schöne Grüße aus Köln</p><small>Display: enger gesetzt, feinere Übergänge</small></div>
-<div><p class="klein" style="font-variation-settings:'opsz' 17">In kleinen Größen werden die Buchstaben etwas höher und kräftiger, die Abstände weiter und die Öffnungen von a, c und e größer. So bleibt Fließtext ruhig, auch auf dem Telefon. Die Schrift schaltet dafür nicht um, sie gleitet zwischen beiden Formen.</p><small>Text: offener und mit mehr Luft</small></div>
+<div><p class="gross" style="font-weight:650;font-variation-settings:'opsz' 28">Schöne Grüße aus Köln</p><small>Tantau: das Original, breiter gezeichnet</small></div>
+<div><p class="gross" style="font-family:'Tantau Display';font-weight:650">Schöne Grüße aus Köln</p><small>Tantau Display: schmaler, Abstände richten sich nach der Schriftgröße</small></div>
+<div><p class="klein" style="font-variation-settings:'opsz' 17">In kleinen Größen werden die Buchstaben etwas höher und kräftiger, die Abstände weiter und die Öffnungen von a, c und e größer. So bleibt Fließtext ruhig, auch auf dem Telefon. Die Schrift schaltet dafür nicht um, sie gleitet zwischen beiden Formen.</p><small>Tantau in kleiner Größe</small></div>
 </div>
 </section>
 
@@ -116,13 +119,13 @@ wort.addEventListener('pointermove',e=>{const r=wort.getBoundingClientRect(),x=(
 wort.addEventListener('pointerleave',ruhe);
 
 // Schriftprobe
-const F=[['Tantau','Tantau','normal'],['Italic','Tantau','italic'],['Rounded','Tantau Rounded','normal'],['Mono','Tantau Mono','normal']];
+const F=[['Tantau','Tantau','normal'],['Italic','Tantau','italic'],['Display','Tantau Display','normal'],['Display Italic','Tantau Display','italic'],['Rounded','Tantau Rounded','normal'],['Mono','Tantau Mono','normal']];
 let f=0;const p=$('probe');
 $('familie').innerHTML=F.map((x,i)=>`<button type="button" id="f-${i}" aria-pressed="${!i}">${x[0]}</button>`).join('');
 const zeig=()=>{const w=+$('r-w').value,b=+$('r-b').value,o=+$('r-o').value,g=+$('r-g').value;
  p.style.cssText=`font-family:"${F[f][1]}";font-style:${F[f][2]};font-weight:${w};font-stretch:${b}%;font-variation-settings:"opsz" ${o};font-size:min(${g}px,${Math.max(14,g/6)}vw + 10px)`;
- const n=N.find(x=>x[1]===w);$('o-w').textContent=w+(n?' '+n[0]:'');$('o-b').textContent=String(b).replace('.',',')+' %';$('o-o').textContent=o<=17?'Text':o>=28?'Display':String(o).replace('.',',');$('o-g').textContent=g+' px';
- $('r-b').disabled=f===3;$('r-o').disabled=f>1;
+ const n=N.find(x=>x[1]===w);$('o-w').textContent=w+(n?' '+n[0]:'');$('o-b').textContent=String(b).replace('.',',')+' %';$('o-o').textContent=o;$('o-g').textContent=g+' px';
+ $('r-b').disabled=f===5;$('r-o').disabled=f>3;
  F.forEach((x,i)=>$('f-'+i).setAttribute('aria-pressed',i===f))};
 F.forEach((x,i)=>$('f-'+i).addEventListener('click',()=>{f=i;zeig()}));
 ['r-w','r-b','r-o','r-g'].forEach(i=>$(i).addEventListener('input',zeig));zeig();
